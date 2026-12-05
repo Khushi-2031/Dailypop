@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Edition</title>
+<meta name="description" content="Five-minute news for teens, every morning. Prototype.">
+<meta name="theme-color" content="#ffb21a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday + playful: a teen's daily news habit, warm and encouraging, never preachy
+   IDEA a sticker-covered pocket newspaper: each day's edition is a small finished thing you collect
+   PICTURE drawn cover art on every story card (marigold flowers to swatch, banyan with a boy, scales of justice), a tile map of India that lights up
+   COLOUR white / deep plum night ground, marigold leads, hot pink supports, cobalt marks progress
+   TYPE Unbounded for headlines and numbers + Inter for reading
+   LAYOUT one phone-width column with top status bar and bottom tabs; on wide screens it sits centred on a marigold field */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15111d);--ink:light-dark(#17131f,#f5f1fb);--mute:light-dark(#5d566b,#b9b0c9);
+--soft:light-dark(#fff3d1,#241d30);--soft2:light-dark(#ffe1ec,#2d1d2b);--line:light-dark(#17131f22,#ffffff26);
+--sun:#ffb21a;--sun2:light-dark(#e08a00,#ffc54d);--pink:light-dark(#e8336f,#ff6b9b);--blue:light-dark(#2f4ef0,#8fa2ff);
+--ok:light-dark(#0b7a4b,#5fd6a0);--bad:light-dark(#c8263a,#ff7b8a);--field:light-dark(#ffb21a,#2a2038)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--field);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Unbounded,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0}
+h1{font-size:clamp(24px,6vw,30px)}h2{font-size:20px}h3{font-size:16px}
+p{margin:.5em 0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:520px;margin:0 auto;min-height:100%;background:var(--bg);position:relative;display:flex;flex-direction:column;box-shadow:0 0 0 1px var(--line)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.logo{font-family:Unbounded;font-weight:800;font-size:17px;flex:1}
+.logo span{color:var(--pink)}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:99px;padding:5px 11px;font-weight:700;font-size:14px;background:var(--soft);white-space:nowrap;border:0}
+.pill svg{width:17px;height:17px}
+main{flex:1;padding:16px 16px 96px}
+.nav{position:fixed;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:center;background:var(--bg);border-top:1px solid var(--line)}
+.nav div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:520px}
+.nav button{background:none;border:0;padding:8px 2px 10px;display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:56px}
+.nav button svg{width:24px;height:24px}
+.nav button.on{color:var(--ink)}.nav button.on svg{color:var(--pink)}
+.card{background:var(--soft);border-radius:18px;padding:16px;margin:12px 0}
+.card.plain{background:var(--bg);border:1.5px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:700;background:var(--ink);color:var(--bg);min-height:44px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+.btn.sun{background:var(--sun);color:#17131f}.btn.pink{background:var(--pink);color:#fff}.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,.nav button:focus-visible,.tile:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.small{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:8px;padding:2px 8px;background:var(--bg);border:1px solid var(--line)}
+.tag.care{background:var(--soft2);color:var(--pink);border-color:transparent}
+.tag.xp{background:var(--blue);color:#fff;border:0}
+.hero{background:var(--sun);color:#17131f;border-radius:22px;padding:18px;position:relative;overflow:hidden}
+.hero .num{font-size:44px}
+.bar{height:10px;border-radius:99px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:99px}
+.hero .bar{background:#17131f22}.hero .bar i{background:#17131f}
+.story{border-radius:22px;overflow:hidden;background:var(--bg);border:1.5px solid var(--line);margin:14px 0}
+.story .art{aspect-ratio:16/9;display:block;width:100%}
+.story .body{padding:14px 16px 16px}
+.story h2{margin:6px 0 4px}
+.steps{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.step{font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;background:var(--soft);color:var(--mute)}
+.step.done{background:var(--ink);color:var(--bg)}
+.sheet{position:fixed;inset:0;z-index:20;background:#0008;display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.panel{background:var(--bg);width:100%;max-width:520px;max-height:94%;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px 40px;position:relative}
+.close{position:sticky;top:0;float:right;background:var(--soft);border:0;border-radius:99px;width:40px;height:40px;font-size:22px;line-height:1;z-index:2}
+.read p{font-size:17px}
+.sec{margin:20px 0}
+.sec h3{margin-bottom:6px}
+.words div{padding:8px 0;border-bottom:1px solid var(--line)}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;margin:8px 0;min-height:48px;font-weight:600}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--bg))}
+.opt.pick{border-color:var(--blue)}
+.res{position:relative;border-radius:12px;overflow:hidden;margin:6px 0;padding:9px 12px;background:var(--soft);font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.res i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--sun) 55%,transparent)}
+.res span{position:relative;white-space:nowrap}.res b{position:relative}
+.games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.game{border:0;border-radius:20px;padding:16px;text-align:left;min-height:132px;display:flex;flex-direction:column;justify-content:space-between;color:#17131f}
+.game h3{font-size:16px}
+.g1{background:var(--sun)}.g2{background:#ff9cbf}.g3{background:#a9b8ff}.g4{background:#9ee6c4}
+.hgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:330px;margin:12px auto}
+.hgrid b{aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--line);border-radius:10px;font-family:Unbounded;font-size:20px;text-transform:uppercase}
+.hgrid b.g{background:#2bb673;color:#fff;border-color:#2bb673}.hgrid b.y{background:var(--sun);color:#17131f;border-color:var(--sun)}.hgrid b.x{background:#7d768a;color:#fff;border-color:#7d768a}
+.kb{display:grid;gap:6px;margin-top:10px}.kb div{display:flex;gap:5px;justify-content:center}
+.kb button{border:0;border-radius:8px;min-width:0;flex:1;max-width:40px;height:48px;font-weight:700;background:var(--soft)}
+.kb button.wide{max-width:70px;font-size:12px}
+.kb button.g{background:#2bb673;color:#fff}.kb button.y{background:var(--sun);color:#17131f}.kb button.x{background:#7d768a;color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
+.tile{aspect-ratio:1;border:0;border-radius:8px;background:color-mix(in srgb,var(--ink) 9%,transparent);font-size:11px;font-weight:700;color:var(--mute);padding:0;display:grid;place-items:center}
+.tile.lit{background:var(--sun);color:#17131f}
+.tile.new{background:var(--pink);color:#fff}
+.world{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px}
+.world .tile{aspect-ratio:auto;min-height:44px;font-size:12px}
+table{width:100%;border-collapse:collapse}
+td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:15px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.me td{font-weight:800;background:var(--soft)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.badge{text-align:center;font-size:12px;font-weight:600}
+.badge svg{width:64px;height:64px;display:block;margin:0 auto 4px}
+.badge.off{opacity:.35}
+.lvl{margin:10px 0}.lvl .row{justify-content:space-between}
+input[type=text],input[type=email],select,textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);margin:4px 0 12px}
+label{font-weight:600;font-size:14px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;font-weight:500}
+.chk input{width:22px;height:22px;flex:none;margin-top:1px}
+.sw{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.sw input{width:46px;height:26px;flex:none;accent-color:var(--pink)}
+.snap{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:8px}
+.snap>div{flex:0 0 100%;scroll-snap-align:start;border-radius:22px;padding:22px;min-height:340px;display:flex;flex-direction:column;justify-content:center;color:#17131f}
+.snap .num{font-size:56px}
+.toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:700;z-index:30;transition:.3s;white-space:nowrap;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.warn{background:var(--soft2);border-radius:16px;padding:14px 16px}
+.help{border:1.5px solid var(--pink);border-radius:16px;padding:14px 16px}
+.tl{border-left:3px solid var(--sun);padding-left:14px;margin:8px 0}
+.tl div{margin:0 0 12px}
+.order button{display:flex;gap:10px;align-items:center}
+.order .k{font-family:Unbounded;width:28px;height:28px;flex:none;border-radius:99px;background:var(--soft);display:grid;place-items:center;font-size:13px}
+.order .opt.pick .k{background:var(--blue);color:#fff}
+img.share{width:100%;border-radius:18px;display:block}
+.cert{border:6px double var(--sun2);border-radius:14px;padding:22px;text-align:center;background:var(--bg)}
+.lock{text-align:center;padding:24px 16px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .5s ease-out}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="logo">Daily<span>.</span>Edition</div>
+    <button class="pill" id="streakPill" aria-label="Streak"></button>
+    <button class="pill" id="xpPill" aria-label="Points"></button>
+    <button class="pill" id="bellBtn" aria-label="Notifications"></button>
+  </header>
+  <main id="view"><p>Loading today's edition…</p></main>
+  <nav class="nav"><div id="tabs"></div></nav>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- icons ---------- */
+const IC={
+flame:'<svg viewBox="0 0 24 24" fill="none"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff6b2c"/><path d="M12 13c1 2 3 2.5 3 5a3 3 0 0 1-6 0c0-1.5 1-2.5 3-5z" fill="#ffd23f"/></svg>',
+star:'<svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7 .7-5.3 4.7 1.6 7L12 17.3 5.7 21l1.6-7L2 9.3l7-.7z" fill="var(--blue)"/></svg>',
+bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h10M7 17h6"/></svg>',
+play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5"/><circle cx="16" cy="11" r="1" fill="currentColor"/><circle cx="18" cy="14" r="1" fill="currentColor"/></svg>',
+map:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 21h8"/></svg>',
+me:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>'
+};
+
+/* ---------- today's stories (rewritten in house style) ---------- */
+const STORIES=[
+{id:'s1',genre:'env',genreName:'Environment & Animals',scope:'National',places:['UP','MH'],
+ headline:'Temple flowers are getting a second life as “leather”',
+ one:'A Kanpur company turns prayer flowers into a leather-like material, and banks just lent it $6 million.',
+ quick:['Temples across India throw away tonnes of flowers after prayers, and many end up in rivers. Phool, a company from Kanpur, collects them and turns them into incense and Fleather, a leather-like material made without animals or plastic.',
+ 'It now handles 50 tonnes of flowers a day in four states. In November 2026, three Indian banks agreed to lend it $6 million (a loan it must repay) to grow.'],
+ why:'Fewer flowers, and the pesticides on them, end up in our rivers.',
+ deeper:['The idea began by accident: the team spotted a white, spongy layer that microbes had grown on old flowers, and learned to grow it on purpose. Phool was started in 2017 by Ankit Agarwal and Prateek Kumar, and most of its workers are women.',
+ 'Banks lend only when they believe a business can pay them back, so the loan is a vote of confidence in green ideas.'],
+ extra:{type:'terms',title:'Full forms',items:[['SIDBI','Small Industries Development Bank of India'],['Exim Bank','Export-Import Bank of India'],['ICICI','Industrial Credit and Investment Corporation of India (the bank’s original name)'],['Fleather','Flower + leather']]},
+ src:'Times of India; The Earthshot Prize'},
+{id:'s2',genre:'ent',genreName:'Books & Culture',scope:'National',places:['GJ','EU'],young:true,
+ headline:'Ahmedabad teen wins Asia’s top prize in the world’s oldest school writing contest',
+ one:'Aarav Roy, 15, wrote a story told by a 400-year-old banyan tree.',
+ quick:['Aarav Roy, a 15-year-old Class 11 student from Ahmedabad, has won the Asia prize in the Queen’s Commonwealth Writing Competition 2026. The contest has run since 1883, and this year it got a record 53,840 entries from 54 countries.',
+ 'His story, “The Weight of a Hand”, is told by a 400-year-old banyan tree that meets a lost boy.'],
+ why:'A simple idea told from an unusual point of view can stand out among thousands.',
+ deeper:['Aarav did not want the tree to be just a background, so the whole story stays in its voice. Because a banyan lives for centuries, it can “remember” different periods of history.',
+ 'The overall winner was Itumeleng Mhlongo, 18, from South Africa. The winners were celebrated at St James’s Palace in London.'],
+ extra:{type:'facts',title:'Did you know?',items:['The banyan is India’s national tree.','Its roots hang down from the branches and turn into new trunks, so one tree can look like a small forest.']},
+ src:'Ahmedabad Mirror; Royal Commonwealth Society'},
+{id:'s3',genre:'world',genreName:'India & World',scope:'World',places:['EU'],care:true,
+ headline:'UK court jails comedian Russell Brand for 10½ years for rape and sexual assault',
+ one:'A jury found him guilty of crimes against four women. He denies them.',
+ careNote:'This story is about sexual violence and a court case. We have left out graphic details. You can skip it: your streak is safe either way.',
+ quick:['On 9 November 2026, a London court sentenced British comedian Russell Brand, 51, to 10 years and 6 months in prison. A jury found him guilty of raping one woman and sexually assaulting three others between 2004 and 2009, and not guilty of three other charges.',
+ 'He denies the crimes. By law, the women are not named in public.'],
+ why:'Fame does not put anyone above the law, and consent must be freely given, every time.',
+ deeper:['Consent means a person freely says yes. It cannot be pressured or assumed, and it can be taken back at any time.',
+ 'The crimes happened years ago. People harmed by someone powerful often take years to speak up, and in England there is no time limit for charging serious crimes like these. A jury of 12 ordinary people decided the verdict; the judge decided the sentence.'],
+ extra:{type:'poll',title:'Think about it',q:'Which matters most for a fair trial?',o:['Strong evidence','Both sides being heard','Ordinary people on the jury','Protecting the privacy of people who report crimes']},
+ src:'NPR; Associated Press'}
+];
+
+/* ---------- daily quiz & games ---------- */
+const QUIZ=[
+{q:'How many tonnes of flowers does Phool handle every day now?',o:['13','36','50','500'],a:2},
+{q:'What kind of money did Phool get from three banks?',o:['A prize','A loan it must repay','A donation','Money from selling shares'],a:1},
+{q:'Who tells the story in Aarav Roy’s winning entry?',o:['The lost boy','His grandmother','A 400-year-old banyan tree','A river'],a:2},
+{q:'How many entries did the 2026 competition receive?',o:['5,384','53,840','538,400','1,883'],a:1},
+{q:'Why are the women in the Brand case not named?',o:['They asked the jury','The law protects people who report sexual offences','They were not part of the case','The judge forgot'],a:1}];
+const ROF=[
+{h:'Temple flowers turned into a leather alternative win $6 million in bank loans',real:true,why:'Real: today’s story about Phool.'},
+{h:'Mumbai school replaces homework with a daily 20-minute nap',real:false,why:'Made up by us. (Nice idea though.)'},
+{h:'15-year-old from Ahmedabad wins Asia title with a story told by a banyan tree',real:true,why:'Real: today’s story about Aarav Roy.'},
+{h:'Scientists train pigeons to deliver board exam papers in Pune',real:false,why:'Made up by us.'},
+{h:'Gukesh surprises with the Berlin Defence in World Chess Championship game',real:true,why:'Real: a November headline from our news feed.'},
+{h:'ISRO to name a new moon crater after a cricket bat',real:false,why:'Made up by us.'}];
+const HEADLE={word:'BANYAN',clue:'Fill the gap: “Ahmedabad teen’s winning story is told by a 400-year-old ______ tree.”'};
+const ORDER=[{t:'The Queen’s Commonwealth Writing Competition begins',y:'1883'},{t:'Phool is founded in Kanpur',y:'2017'},{t:'Phool is an Earthshot Prize finalist',y:'2022'},{t:'Russell Brand is sentenced in London',y:'9 Nov 2026'},{t:'Phool’s $6 million bank loan is announced in Mumbai',y:'16 Nov 2026'}];
+const PIN=[{q:'Phool is based in Kanpur. Tap its state.',a:'UP'},{q:'Aarav Roy’s school is in Ahmedabad. Tap its state.',a:'GJ'},{q:'Phool’s bank deal was announced in Mumbai. Tap its state.',a:'MH'},{q:'The Russell Brand trial took place in London. Tap its region.',a:'EU'}];
+
+/* ---------- map tiles (not to scale) ---------- */
+const TILES=[['JK','Jammu & Kashmir',3,1],['LA','Ladakh',4,1],['PB','Punjab',3,2],['HP','Himachal Pradesh',4,2],['UT','Uttarakhand',5,2],
+['RJ','Rajasthan',2,3],['HR','Haryana',3,3],['DL','Delhi',4,3],['UP','Uttar Pradesh',5,3],['BR','Bihar',6,3],['SK','Sikkim',7,3],['AR','Arunachal Pradesh',9,3],
+['GJ','Gujarat',2,4],['MP','Madhya Pradesh',3,4],['CG','Chhattisgarh',4,4],['JH','Jharkhand',5,4],['WB','West Bengal',6,4],['ML','Meghalaya',7,4],['AS','Assam',8,4],['NL','Nagaland',9,4],
+['MH','Maharashtra',3,5],['TS','Telangana',4,5],['OD','Odisha',5,5],['TR','Tripura',7,5],['MZ','Mizoram',8,5],['MN','Manipur',9,5],
+['GA','Goa',2,6],['KA','Karnataka',3,6],['AP','Andhra Pradesh',4,6],
+['LD','Lakshadweep',1,7],['KL','Kerala',3,7],['TN','Tamil Nadu',4,7],['PY','Puducherry',5,7],['AN','Andaman & Nicobar',7,7]];
+const WORLD=[['AM','Americas'],['EU','UK & Europe'],['AF','Africa'],['ME','Middle East'],['AS2','Asia'],['OC','Oceania']];
+const PLACE_NAME=Object.fromEntries([...TILES.map(t=>[t[0],t[1]]),...WORLD]);
+
+/* ---------- genres, levels, identity ---------- */
+const GENRES={world:['India & World',['Explorer','Correspondent','Analyst','Diplomat'],'The Diplomat'],
+sci:['Science & Tech',['Space Cadet','Lab Partner','Mission Specialist','Astronaut'],'The Scientist'],
+env:['Environment & Animals',['Seedling','Sapling','Ranger','Earth Guardian'],'The Explorer'],
+sports:['Sports',['Rookie','Starter','Vice-captain','Captain'],'The Captain'],
+ent:['Books & Culture',['Fan','Critic','Storyteller','Legend'],'The Storyteller'],
+edu:['Education & Exams',['Learner','Topper','Scholar','Professor'],'The Scholar'],
+money:['Careers & Money',['Intern','Founder','Investor','CEO'],'The Founder'],
+health:['Health & Mind',['Starter','Steady','Balanced','Zen Master'],'The Coach']};
+const LVL=[0,60,180,400];
+const BADGES=[['first','First read','Read your first story'],['deep','Deep diver','Open Go deeper 5 times'],['streak7','7-day streak','Read 7 days in a row'],['quiz5','Quiz whiz','Score 5/5 in a daily quiz'],['fake','Fake spotter','Get Real or Fake all right'],['map10','Map maker','Light up 10 places'],['words25','Word collector','Collect 25 words'],['finale','Season finale','Follow a story to its end'],['reporter','Teen reporter','Send in your first story'],['duel','Duel winner','Win a friend duel']];
+
+/* ---------- follow-a-story arcs (real events only) ---------- */
+const ARCS=[
+{id:'f1',t:'Flowers into “leather”',done:false,ev:[['2017','Phool starts collecting temple flowers in Kanpur'],['2021','Fleather, its flower-based leather, is launched'],['2022','Finalist for the Earthshot Prize; 36 tonnes a day in two states'],['Nov 2026','$6 million bank loan; 50 tonnes a day in four states']]},
+{id:'f2',t:'Young writers of the Commonwealth',done:true,ev:[['Oct 2026','2026 winners announced from a record 53,840 entries'],['Nov 2026','Winners celebrated at St James’s Palace, London'],['Dec 2026','Aarav Roy’s Asia win in the news at home. Story complete']]},
+{id:'f3',t:'Russell Brand case',done:false,care:true,ev:[['Nov 2026','Jury finds him guilty on four charges, not guilty on three'],['9 Nov 2026','Sentenced to 10 years 6 months'],['Next','Any appeal will appear here']]}];
+
+/* ---------- prediction league (open questions only) ---------- */
+const PREDS=[
+{id:'p1',q:'Will Phool be working in more than four states by the end of 2027?',o:['Yes','No'],close:'31 Dec 2027'},
+{id:'p2',q:'Will an Indian student be among the winners of the Queen’s Commonwealth Writing Competition 2027?',o:['Yes','No'],close:'Results in 2027'},
+{id:'p3',q:'Will ISRO fly astronauts on its first crewed Gaganyaan mission before the end of 2027?',o:['Yes','No'],close:'31 Dec 2027'}];
+
+/* ---------- sample league data ---------- */
+const SCHOOLS=[['Sunrise Public School','Indore',18420],['Riverside Academy','Pune',17955],['Green Meadows School','Jaipur',16210],['St. Joseph’s High School','Kochi',15980],['Hillview International','Guwahati',14340],['Kendriya Model School','Lucknow',13115]];
+const CLASSMATES=[['riya.reads',612],['newsnerd_arjun',540],['kabir.k',488],['zoya_writes',455],['dev.07',390]];
+const POLLMIX={s3:[22,31,14,33]};
+const STATES=['Andhra Pradesh','Arunachal Pradesh','Assam','Bihar','Chhattisgarh','Delhi','Goa','Gujarat','Haryana','Himachal Pradesh','Jammu & Kashmir','Jharkhand','Karnataka','Kerala','Ladakh','Madhya Pradesh','Maharashtra','Manipur','Meghalaya','Mizoram','Nagaland','Odisha','Puducherry','Punjab','Rajasthan','Sikkim','Tamil Nadu','Telangana','Tripura','Uttar Pradesh','Uttarakhand','West Bengal','Other'];
+
+/* ---------- state ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY=dkey(new Date());
+const YDAY=(()=>{const d=new Date();d.setDate(d.getDate()-1);return dkey(d)})();
+const KEY='dailyEdition.v1';
+const fresh=()=>({user:null,xp:0,streak:{n:0,last:null,freezes:2},genreXP:{},places:[],words:[],badges:[],deepCount:0,follows:['f2'],preds:{},polls:{},reports:[],duelWins:0,
+ settings:{board:false,quiet:true,cap:30,exam:false,push:true},minutes:{date:TODAY,n:0},day:null,sample:false,history:{read:0,quizRight:0,predsRight:0}});
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){S=fresh()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function seedSample(){
+ Object.assign(S,{xp:1240,streak:{n:6,last:YDAY,freezes:2},genreXP:{world:210,sci:340,env:95,sports:160,ent:120,edu:180,money:70,health:65},
+ places:['MH','DL','KA','TN','WB','AS','RJ','KL','AM','AS2'],deepCount:4,sample:true,
+ words:[['Orbit','The curved path one object takes around another.'],['Inflation','When prices keep rising over time.'],['Monsoon','A seasonal wind that brings heavy rain.'],['Census','An official count of a population.'],['Bilateral','Between two countries or sides.'],['Biodiversity','The variety of living things in a place.']],
+ badges:['first','deep'],history:{read:142,quizRight:96,predsRight:7}});
+}
+function ensureDay(){
+ if(!S.day||S.day.date!==TODAY){S.day={date:TODAY,read:{},quiz:null,rof:null,headle:null,order:null,pin:null,xp:0,mystery:false}}
+ if(S.minutes.date!==TODAY)S.minutes={date:TODAY,n:0};
+ if(S.streak.last&&S.streak.last!==TODAY&&S.streak.last!==YDAY&&!S.settings.exam){
+  const gap=Math.round((new Date(TODAY)-new Date(S.streak.last))/864e5);
+  if(gap===2&&S.streak.freezes>0){S.streak.freezes--;S.streak.last=YDAY;toast('A streak freeze saved your streak')}
+  else if(gap>1){S.streak.n=0}
+ }
+ save();
+}
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function addXP(n,genre,why){S.xp+=n;S.day.xp+=n;if(genre)S.genreXP[genre]=(S.genreXP[genre]||0)+n;toast('+'+n+' XP · '+why);checkBadges();save();renderTop()}
+function award(id){if(!S.badges.includes(id)){S.badges.push(id);const b=BADGES.find(x=>x[0]===id);setTimeout(()=>toast('New badge: '+b[1]),2300)}}
+function checkBadges(){
+ if(Object.keys(S.day.read).length)award('first');
+ if(S.deepCount>=5)award('deep');
+ if(S.streak.n>=7)award('streak7');
+ if(S.places.length>=10)award('map10');
+ if(S.words.length>=25)award('words25');
+ if(S.follows.includes('f2'))award('finale');
+}
+function markStreak(){
+ if(S.streak.last===TODAY)return;
+ S.streak.n=(S.streak.last===YDAY||S.settings.exam)?S.streak.n+1:1;S.streak.last=TODAY;
+ toast('Streak: '+S.streak.n+' days');
+}
+const level=x=>{let i=0;LVL.forEach((v,k)=>{if(x>=v)i=k});return i};
+function identity(){const top=Object.entries(S.genreXP).sort((a,b)=>b[1]-a[1])[0];return top?GENRES[top[0]][2]:'The Newcomer'}
+const CORE=STORIES.filter(s=>!s.care);
+const readCount=()=>CORE.filter(s=>(S.day.read[s.id]||{}).q).length;
+
+/* ---------- drawn story art ---------- */
+function art(id){
+ if(id==='s1')return `<svg class="art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Marigold flowers turning into a sheet of flower leather">
+ <rect width="320" height="180" fill="#ffb21a"/><rect y="128" width="320" height="52" fill="#e08a00"/>
+ ${[[48,92,22],[90,70,18],[70,118,20],[118,108,16],[30,138,14]].map(([x,y,r])=>`<g transform="translate(${x} ${y})">${Array.from({length:10},(_,i)=>`<ellipse rx="${r*.42}" ry="${r*.9}" transform="rotate(${i*36}) translate(0 ${-r*.55})" fill="${i%2?'#ff7a00':'#ff9500'}"/>`).join('')}<circle r="${r*.38}" fill="#c84b00"/></g>`).join('')}
+ <path d="M150 104 C175 92 190 116 214 104" stroke="#17131f" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M206 94 l12 10 -14 6" stroke="#17131f" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+ <g transform="translate(232 54) rotate(6)"><rect width="70" height="92" rx="10" fill="#8a3b12"/><rect x="0" y="0" width="70" height="92" rx="10" fill="url(#fl)" opacity=".55"/><rect x="8" y="8" width="54" height="76" rx="6" fill="none" stroke="#f6c58a" stroke-width="2" stroke-dasharray="5 4"/><circle cx="35" cy="46" r="12" fill="#c06a2b"/></g>
+ <defs><linearGradient id="fl" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`;
+ if(id==='s2')return `<svg class="art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A huge banyan tree with hanging roots, a small boy resting his hand on its trunk">
+ <rect width="320" height="180" fill="#ffe1ec"/><circle cx="262" cy="40" r="20" fill="#ffb21a"/><rect y="150" width="320" height="30" fill="#b8806a"/>
+ <ellipse cx="160" cy="62" rx="150" ry="50" fill="#2f7d4f"/><ellipse cx="110" cy="50" rx="70" ry="34" fill="#3d9a62"/><ellipse cx="215" cy="56" rx="72" ry="32" fill="#3d9a62"/><ellipse cx="160" cy="40" rx="60" ry="26" fill="#52b276"/>
+ ${[40,62,84,106,206,228,250,272,292].map((x,i)=>`<path d="M${x} ${78+(i%3)*4} C${x+3} 110 ${x-3} 130 ${x} 152" stroke="#6b4a3a" stroke-width="${i%2?3:5}" fill="none"/>`).join('')}
+ <path d="M140 152 C142 120 132 96 120 84 L200 84 C188 96 178 120 180 152Z" fill="#6b4a3a"/><path d="M160 152 C160 120 165 100 175 86" stroke="#8a6250" stroke-width="5" fill="none"/>
+ <g transform="translate(196 116)"><circle cx="10" cy="0" r="7" fill="#17131f"/><path d="M4 8 h12 l2 26 h-16z" fill="#2f4ef0"/><path d="M5 12 L-14 6" stroke="#17131f" stroke-width="4" stroke-linecap="round"/><path d="M7 34v8M13 34v8" stroke="#17131f" stroke-width="4"/></g></svg>`;
+ return `<svg class="art" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Scales of justice in front of a court building">
+ <rect width="320" height="180" fill="#2a2038"/><g fill="#3a2e4d"><rect x="40" y="70" width="240" height="90"/><path d="M30 72 L160 24 L290 72Z"/>${[60,100,140,180,220,260].map(x=>`<rect x="${x-6}" y="80" width="12" height="74" fill="#4a3c60"/>`).join('')}</g>
+ <rect y="156" width="320" height="24" fill="#1e1729"/><g stroke="#ffb21a" stroke-width="4" fill="none" stroke-linecap="round"><path d="M160 46 V140"/><path d="M104 70 H216"/><path d="M104 70 L88 108 M104 70 L120 108 M216 70 L200 108 M216 70 L232 108"/></g>
+ <path d="M84 108 h40 a20 10 0 0 1 -40 0z M196 108 h40 a20 10 0 0 1 -40 0z" fill="#ffb21a"/><rect x="140" y="140" width="40" height="8" rx="3" fill="#ffb21a"/><circle cx="160" cy="44" r="6" fill="#ffb21a"/></svg>`;
+}
+
+/* ---------- top bar & tabs ---------- */
+const TABS=[['today','Today','news'],['play','Play','play'],['map','My map','map'],['league','League','trophy'],['me','Me','me']];
+function renderTop(){
+ $('#streakPill').innerHTML=IC.flame+' '+S.streak.n;
+ $('#xpPill').innerHTML=IC.star+' '+S.xp.toLocaleString('en-IN');
+ $('#bellBtn').innerHTML=IC.bell;
+}
+function renderTabs(cur){$('#tabs').innerHTML=TABS.map(([k,l,i])=>`<button data-tab="${k}" class="${k===cur?'on':''}" aria-current="${k===cur}">${IC[i]}<span>${l}</span></button>`).join('')}
+function route(){const h=(location.hash||'#today').slice(1);const k=TABS.some(t=>t[0]===h)?h:'today';renderTabs(k);VIEWS[k]();window.scrollTo(0,0)}
+
+/* ---------- TODAY ---------- */
+function viewToday(){
+ const done=readCount(),all=CORE.length,caught=done===all;
+ const left=Math.max(0,all-done);
+ $('#view').innerHTML=`
+ <section class="hero">
+  <div class="row"><div class="grow"><div class="small" style="color:#17131f">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div>
+  <h1>${caught?'You’re all caught up':'Today’s edition'}</h1></div><div class="num">${done}/${all}</div></div>
+  <p style="margin:6px 0 10px">${caught?'Come back tomorrow at 7 am for a fresh edition. Meanwhile, play today’s games or share your report card.':left+' '+(left===1?'story':'stories')+' left. One Quick read keeps your streak going. The “handle with care” story is optional.'}</p>
+  <div class="bar"><i style="width:${done/all*100}%"></i></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="quiz">Daily quiz ${S.day.quiz?'✓':'· 60 sec'}</button><button class="btn ghost" style="border-color:#17131f55;color:#17131f" data-act="share">Report card</button></div>
+ </section>
+ ${STORIES.map(s=>{const r=S.day.read[s.id]||{};return `<article class="story">
+  ${s.care?`<div class="warn" style="border-radius:0"><span class="tag care">Handle with care</span> <span class="small">Optional. No graphic details.</span></div>`:''}
+  ${art(s.id)}
+  <div class="body"><div class="row"><span class="tag">${esc(s.genreName)}</span><span class="tag">${s.scope}</span>${s.young?'<span class="tag">Young achiever</span>':''}</div>
+  <h2>${esc(s.headline)}</h2><p class="small">${esc(s.one)}</p>
+  <div class="row" style="margin-top:10px"><button class="btn sun" data-open="${s.id}">${r.q?'Read again':'Quick read · +10'}</button>
+  <button class="btn ghost" data-follow="${s.id==='s1'?'f1':s.id==='s2'?'f2':'f3'}">${S.follows.includes(s.id==='s1'?'f1':s.id==='s2'?'f2':'f3')?'Following':'Follow story'}</button></div>
+  <div class="steps"><span class="step ${r.q?'done':''}">Quick read</span><span class="step ${r.d?'done':''}">Go deeper</span><span class="step ${r.t?'done':''}">${EXTRA_LABEL[s.extra.type]}</span></div></div></article>`}).join('')}
+ ${mysteryCard()}
+ <p class="small" style="text-align:center">Stories rewritten by the Daily Edition team from reports in the Times of India, Ahmedabad Mirror and NPR.</p>`;
+}
+function mysteryCard(){
+ const open=readCount()===CORE.length&&S.streak.n>=3;
+ if(!open)return `<div class="card lock"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><h3 style="margin:8px 0">Mystery story</h3><p class="small">Finish today’s edition with a streak of 3+ days to unlock a weird-but-true story.</p></div>`;
+ return `<div class="card pop" style="background:var(--soft2)"><span class="tag">Mystery story unlocked</span><h2 style="margin:8px 0">The tree that lost its trunk and kept on growing</h2>
+ <p>The Great Banyan in Howrah, near Kolkata, is at least 250 years old. Nearly a hundred years ago its main trunk rotted and had to be removed. You would expect the tree to die. It didn’t.</p>
+ <p>Its thousands of aerial roots had already turned into trunks of their own, so the tree simply carried on. From a distance, the single tree looks like a small forest. Aarav Roy’s banyan narrator would be proud.</p></div>`;
+}
+
+/* ---------- story reader ---------- */
+const EXTRA_LABEL={terms:'Full forms',facts:'Did you know?',poll:'Think about it'};
+function openStory(id,careOk){
+ const s=STORIES.find(x=>x.id===id);
+ if(s.care&&!careOk){openSheet(`<span class="tag care">Handle with care</span><h2 style="margin:12px 0 8px">${esc(s.headline)}</h2><div class="warn"><p>${esc(s.careNote)}</p></div>
+  <div class="row" style="margin-top:16px"><button class="btn sun" data-careok="${id}">Read it</button><button class="btn ghost" data-closesheet>Skip for today</button></div>`);return}
+ const r=S.day.read[id]||(S.day.read[id]={q:0,d:0,t:0});
+ if(!r.q){r.q=1;markStreak();s.places.forEach(p=>{if(!S.places.includes(p))S.places.push(p)});addXP(10,s.genre,'Quick read')}
+ const x=s.extra;
+ if(x.type!=='poll'&&!r.t){r.t=1;if(x.type==='terms')x.items.forEach(w=>{if(!S.words.some(v=>v[0]===w[0]))S.words.push(w)})}
+ const extra=x.type==='poll'
+  ?`<div class="card plain" id="poll"><h3>Think about it · +15</h3><p>${esc(x.q)}</p>${pollHTML(id,S.polls[id])}</div>`
+  :x.type==='terms'
+  ?`<div class="card plain words"><h3>${esc(x.title)}</h3>${x.items.map(w=>`<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join('')}</div>`
+  :`<div class="card"><h3>${esc(x.title)}</h3>${x.items.map(f=>`<p>${esc(f)}</p>`).join('')}</div>`;
+ openSheet(`${art(id)}
+ <div class="read"><div class="row" style="margin-top:12px"><span class="tag">${esc(s.genreName)}</span>${s.care?'<span class="tag care">Handle with care</span>':''}</div>
+ <h2 style="margin:10px 0">${esc(s.headline)}</h2>
+ ${s.quick.map(p=>`<p>${esc(p)}</p>`).join('')}
+ <p><b>Why it matters:</b> ${esc(s.why)}</p>
+ ${extra}
+ <button class="btn sun" data-deep="${id}" ${r.d?'hidden':''}>Go deeper · +20</button>
+ <div id="deep" ${r.d?'':'hidden'}><h3>Go deeper</h3>${s.deeper.map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+ ${s.care?`<div class="help" style="margin-top:14px"><h3>If this story is bothering you</h3><p>Talk to an adult you trust. Free helplines: <b>Childline 1098</b> (under 18), <b>Women Helpline 181</b>, <b>Tele-MANAS 14416</b>.</p></div>`:''}
+ <p class="small">Source: ${esc(s.src)}. Rewritten in our own words.</p></div>`);
+ save();renderCur();
+}
+function pollHTML(id,pv){
+ const x=STORIES.find(s=>s.id===id).extra;
+ if(pv==null)return x.o.map((o,i)=>`<button class="opt" data-poll="${id}" data-i="${i}">${esc(o)}</button>`).join('');
+ const mix=POLLMIX[id];
+ return x.o.map((o,i)=>`<div class="res"><i style="width:${mix[i]}%"></i><b>${esc(o)}${i===pv?' (you)':''}</b><span>${mix[i]}%</span></div>`).join('')+
+ `<p class="small">Teens across India · sample results</p>`;
+}
+
+/* ---------- quiz & duel ---------- */
+function openQuiz(mode){
+ let i=0,score=0,opp=[1,1,0,1,1];
+ const step=()=>{
+  if(i>=QUIZ.length){
+   if(mode==='duel'){const os=opp.reduce((a,b)=>a+b,0);const win=score>os;if(win){S.duelWins++;award('duel')}save();
+    openSheet(`<h1>${win?'You win!':score===os?'It’s a draw':'riya.reads wins'}</h1><div class="row" style="margin:18px 0"><div class="card grow" style="text-align:center"><div class="num" style="font-size:40px">${score}</div>You</div><div class="card grow" style="text-align:center"><div class="num" style="font-size:40px">${os}</div>riya.reads</div></div><p class="small">Duels use today’s five quiz questions. Sample opponent.</p><button class="btn" data-closesheet>Done</button>`);return}
+   S.day.quiz=score;S.history.quizRight+=score;if(score===5)award('quiz5');addXP(score*5,null,'Quiz '+score+'/5');
+   openSheet(`<h1>${score}/5</h1><p>${score>=4?'Sharp! You really read today’s edition.':'Nice try. The answers are all in today’s stories.'}</p><button class="btn sun" data-act="share">Share my report card</button> <button class="btn ghost" data-closesheet>Close</button>`);renderCur();return}
+  const q=QUIZ[i];
+  openSheet(`<div class="small">${mode==='duel'?'Duel vs riya.reads · ':''}Question ${i+1} of 5</div><div class="bar" style="margin:8px 0 16px"><i style="width:${i/5*100}%"></i></div><h2>${esc(q.q)}</h2>${q.o.map((o,k)=>`<button class="opt" data-qa="${k}">${esc(o)}</button>`).join('')}`);
+  $('#panel').querySelectorAll('[data-qa]').forEach(b=>b.onclick=()=>{
+   const k=+b.dataset.qa;const ok=k===q.a;if(ok)score++;
+   $('#panel').querySelectorAll('[data-qa]').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('right');else if(j===k)x.classList.add('wrong')});
+   setTimeout(()=>{i++;step()},850)});
+ };
+ if(mode!=='duel'&&S.day.quiz!=null){openSheet(`<h1>Quiz done: ${S.day.quiz}/5</h1><p>A new quiz arrives with tomorrow’s edition.</p><button class="btn" data-duel>Duel a friend instead</button>`);return}
+ step();
+}
+
+/* ---------- PLAY ---------- */
+function viewPlay(){
+ const d=S.day;
+ $('#view').innerHTML=`<h1>Play today’s news</h1><p class="small">One round of each game a day. Built from today’s stories.</p>
+ <div class="games">
+  <button class="game g1" data-game="rof"><h3>Real or Fake?</h3><span>${d.rof?d.rof.filter(Boolean).length+'/6 right':'Spot the made-up headline'}</span></button>
+  <button class="game g2" data-game="headle"><h3>Headle</h3><span>${d.headle?(d.headle.won?'Solved in '+d.headle.g.length:'Out of guesses'):'Guess the headline word'}</span></button>
+  <button class="game g3" data-game="order"><h3>Which came first?</h3><span>${d.order?(d.order.ok?'Perfect order':'Try again tomorrow'):'Put events on a timeline'}</span></button>
+  <button class="game g4" data-game="pin"><h3>Pin it</h3><span>${d.pin?d.pin.filter(Boolean).length+'/4 right':'Drop the story on the map'}</span></button>
+ </div>
+ <div class="card"><div class="row"><div class="grow"><h3>Friend duel</h3><p class="small">Five questions, head to head on today’s news.</p></div><button class="btn pink" data-duel>Challenge</button></div></div>
+ <h2 style="margin-top:24px">Prediction league</h2><p class="small">Pick an answer. Points (+50) are paid when the real result comes in, so check back.</p>
+ ${PREDS.map(p=>`<div class="card plain"><p style="font-weight:600;margin-top:0">${esc(p.q)}</p><div class="row">${p.o.map((o,i)=>`<button class="btn ${S.preds[p.id]===i?'':'ghost'}" data-pred="${p.id}" data-i="${i}" ${S.preds[p.id]!=null?'disabled':''}>${o}</button>`).join('')}<span class="small grow" style="text-align:right">Closes: ${p.close}</span></div></div>`).join('')}
+ <p class="small">Your record: ${S.history.predsRight} correct calls${S.sample?' (sample)':''}.</p>
+ <h2 style="margin-top:24px">Following</h2>
+ ${ARCS.map(a=>`<div class="card"><div class="row"><h3 class="grow">${esc(a.t)}</h3>${a.done?'<span class="tag xp">Complete</span>':'<span class="tag">Ongoing</span>'}${a.care?'<span class="tag care">Handle with care</span>':''}</div>
+ <div class="tl">${a.ev.map(e=>`<div><b>${esc(e[0])}</b><br>${esc(e[1])}</div>`).join('')}</div>
+ <button class="btn ghost" data-follow="${a.id}">${S.follows.includes(a.id)?'Following':'Follow'}</button></div>`).join('')}`;
+}
+function openGame(g){
+ const d=S.day;
+ if(g==='rof'){
+  if(d.rof)return openSheet(`<h1>Real or Fake: ${d.rof.filter(Boolean).length}/6</h1>${ROF.map((r,i)=>`<div class="res"><b>${esc(r.h)}</b><span>${d.rof[i]?'right':'missed'}</span></div><p class="small">${esc(r.why)}</p>`).join('')}`);
+  let i=0,res=[];const step=()=>{if(i>=ROF.length){d.rof=res;const n=res.filter(Boolean).length;if(n===6)award('fake');addXP(n*5,null,'Real or Fake '+n+'/6');renderCur();return openGame('rof')}
+   const r=ROF[i];openSheet(`<div class="small">Headline ${i+1} of 6</div><h2 style="margin:12px 0 18px">“${esc(r.h)}”</h2><div class="row"><button class="btn sun grow" data-rf="1">Real</button><button class="btn pink grow" data-rf="0">Fake</button></div><p id="rfwhy" class="small"></p>`);
+   $('#panel').querySelectorAll('[data-rf]').forEach(b=>b.onclick=()=>{const ok=(b.dataset.rf==='1')===r.real;res.push(ok);$('#rfwhy').textContent=(ok?'Correct. ':'Not quite. ')+r.why;$('#panel').querySelectorAll('[data-rf]').forEach(x=>x.disabled=true);setTimeout(()=>{i++;step()},1400)})};
+  return step();
+ }
+ if(g==='headle'){
+  const W=HEADLE.word;const st=d.headle||{g:[],cur:'',won:false,over:false};
+  const score=w=>{const r=Array(6).fill('x'),pool={};[...W].forEach((c,k)=>{if(w[k]===c)r[k]='g';else pool[c]=(pool[c]||0)+1});[...w].forEach((c,k)=>{if(r[k]!=='g'&&pool[c]){r[k]='y';pool[c]--}});return r};
+  const keys={};st.g.forEach(w=>score(w).forEach((v,k)=>{const c=w[k];if(keys[c]!=='g')keys[c]=v==='g'?'g':(keys[c]==='y'?'y':v)}));
+  const rows=Array.from({length:6},(_,r)=>{const w=st.g[r]||(r===st.g.length?st.cur:'');const sc=st.g[r]?score(st.g[r]):[];return Array.from({length:6},(_,k)=>`<b class="${sc[k]||''}">${esc(w[k]||'')}</b>`).join('')}).join('');
+  const kb=['QWERTYUIOP','ASDFGHJKL','ZXCVBNM'].map((r,ri)=>`<div>${ri===2?'<button class="wide" data-k="ENTER">Enter</button>':''}${[...r].map(c=>`<button class="${keys[c]||''}" data-k="${c}">${c}</button>`).join('')}${ri===2?'<button class="wide" data-k="DEL">Del</button>':''}</div>`).join('');
+  openSheet(`<h2>Headle</h2><p class="small">${esc(HEADLE.clue)} Six letters, six tries. Green = right spot, yellow = in the word.</p><div class="hgrid">${rows}</div>
+  ${st.won||st.over?`<p style="text-align:center;font-weight:700">${st.won?'Solved! +15 XP':'The word was '+W}</p>`:`<div class="kb">${kb}</div>`}`);
+  $('#panel').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;
+   if(k==='DEL')st.cur=st.cur.slice(0,-1);else if(k==='ENTER'){if(st.cur.length<6)return toast('Six letters needed');st.g.push(st.cur);st.cur='';if(st.g[st.g.length-1]===W){st.won=true;addXP(15,null,'Headle')}else if(st.g.length>=6)st.over=true}
+   else if(st.cur.length<6)st.cur+=k;d.headle=st;save();openGame('headle');renderCur()});
+  return;
+ }
+ if(g==='order'){
+  if(d.order)return openSheet(`<h1>${d.order.ok?'Perfect order!':'Here’s the right order'}</h1><div class="tl">${ORDER.map(e=>`<div><b>${e.y}</b><br>${esc(e.t)}</div>`).join('')}</div>`);
+  const shuf=[3,0,4,1,2];let picked=[];
+  const draw=()=>{openSheet(`<h2>Which came first?</h2><p class="small">Tap the events from oldest to newest.</p><div class="order">${shuf.map(k=>{const p=picked.indexOf(k);return `<button class="opt ${p>=0?'pick':''}" data-ord="${k}"><span class="k">${p>=0?p+1:''}</span>${esc(ORDER[k].t)}</button>`}).join('')}</div><button class="btn ghost" data-ordreset>Start over</button>`);
+   $('#panel').querySelectorAll('[data-ord]').forEach(b=>b.onclick=()=>{const k=+b.dataset.ord;if(picked.includes(k))return;picked.push(k);if(picked.length===ORDER.length){const ok=picked.every((v,i)=>v===i);d.order={ok};if(ok)addXP(15,null,'Timeline');save();renderCur();openGame('order')}else draw()});
+   const rs=$('[data-ordreset]');if(rs)rs.onclick=()=>{picked=[];draw()}};
+  return draw();
+ }
+ if(g==='pin'){
+  if(d.pin)return openSheet(`<h1>Pin it: ${d.pin.filter(Boolean).length}/4</h1>${PIN.map((p,i)=>`<p>${d.pin[i]?'Right':'Missed'}: ${esc(p.q)} <b>${esc(PLACE_NAME[p.a])}</b></p>`).join('')}`);
+  let i=0,res=[];const step=()=>{if(i>=PIN.length){d.pin=res;const n=res.filter(Boolean).length;addXP(n*5,null,'Pin it '+n+'/4');renderCur();return openGame('pin')}
+   openSheet(`<div class="small">Pin ${i+1} of 4 · map not to scale</div><h2 style="margin:8px 0 14px">${esc(PIN[i].q)}</h2>${mapHTML('pin')}<p id="pinmsg" class="small"></p>`);
+   $('#panel').querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{const ok=b.dataset.place===PIN[i].a;res.push(ok);$('#pinmsg').textContent=(ok?'Right: ':'It’s ')+PLACE_NAME[PIN[i].a];b.classList.add(ok?'lit':'new');setTimeout(()=>{i++;step()},1100)})};
+  return step();
+ }
+}
+
+/* ---------- MAP ---------- */
+function mapHTML(mode){
+ const today=STORIES.flatMap(s=>S.day.read[s.id]?s.places:[]);
+ const cls=c=>mode==='pin'?'':(today.includes(c)?'new':S.places.includes(c)?'lit':'');
+ return `<div class="tiles">${TILES.map(([c,n,x,y])=>`<button class="tile ${cls(c)}" style="grid-column:${x};grid-row:${y}" data-place="${c}" title="${n}" aria-label="${n}">${c}</button>`).join('')}</div>
+ <div class="world">${WORLD.map(([c,n])=>`<button class="tile ${cls(c)}" data-place="${c}">${n}</button>`).join('')}</div>`;
+}
+function viewMap(){
+ const n=S.places.length,tot=TILES.length+WORLD.length;
+ $('#view').innerHTML=`<h1>Your news map</h1><p class="small">Every story you read lights up where it happened. Pink = today.</p>
+ <div class="row" style="margin:12px 0"><div class="card grow" style="margin:0"><div class="num" style="font-size:32px">${n}</div><span class="small">of ${tot} places</span></div><div class="card grow" style="margin:0"><div class="num" style="font-size:32px">${S.places.filter(p=>TILES.some(t=>t[0]===p)).length}</div><span class="small">Indian states &amp; UTs</span></div></div>
+ <div class="card plain">${mapHTML('view')}<p class="small" style="margin-bottom:0">Tile map, not to scale.</p></div>
+ <p id="placeinfo" class="small">Tap a tile to see its name.</p>`;
+}
+
+/* ---------- LEAGUE ---------- */
+function viewLeague(){
+ const u=S.user||{};const mySchool=u.school||'Your school';
+ const rows=[...SCHOOLS,[mySchool,u.state||'',15200+S.day.xp]].sort((a,b)=>b[2]-a[2]);
+ const cls=[...CLASSMATES,[u.nick||'you',S.genreXP?Math.min(700,300+S.day.xp*2):300]].sort((a,b)=>b[1]-a[1]);
+ $('#view').innerHTML=`<h1>School league</h1><p class="small">Schools compete on the total XP of all their readers this week. Resets every Monday.</p>
+ <div class="card plain"><table><thead><tr><th>#</th><th>School</th><th class="n">XP this week</th></tr></thead><tbody>
+ ${rows.map((r,i)=>`<tr class="${r[0]===mySchool?'me':''}"><td>${i+1}</td><td>${esc(r[0])}<div class="small">${esc(r[1])}</div></td><td class="n">${r[2].toLocaleString('en-IN')}</td></tr>`).join('')}</tbody></table>
+ <p class="small" style="margin-bottom:0">Other schools are sample data.</p></div>
+ <div class="card"><h3>Class ${esc(u.cls||'')} league</h3>
+ ${S.settings.board?`<table><tbody>${cls.map((r,i)=>`<tr class="${r[0]===(u.nick||'you')?'me':''}"><td>${i+1}</td><td>${esc(r[0])}</td><td class="n">${r[1]} XP</td></tr>`).join('')}</tbody></table><p class="small">Nicknames only. Sample classmates.</p>`
+ :`<p>Individual rankings are off. Your XP still counts for your school.</p><button class="btn ghost" data-act="board">Show me in my class league</button>`}</div>
+ <div class="card plain"><h3>Teacher? Create a classroom</h3><p class="small">Get a join code for your class, set weekly reading goals and see class totals (no individual tracking).</p><button class="btn" data-act="classroom">Create classroom</button><p id="code" class="num" style="font-size:24px;margin-top:10px"></p></div>
+ <h2 style="margin-top:24px">Win in the real world</h2>
+ <div class="card"><h3>Inter-school News Championship</h3><p>Monthly online rounds. Top 20 schools reach a live national final.</p><span class="tag">Next round: Sat 19 Dec, 5 pm</span></div>
+ <div class="card"><h3>Sunday live quiz</h3><p>Every Sunday at 7 pm. 15 questions on the week’s news, everyone plays at the same time.</p></div>
+ <div class="card"><h3>Prizes from partners</h3><p>Book vouchers, planetarium and science-centre passes, and a yearly “Meet the scientists” trip for top readers. Partners are shown the same way to everyone, never targeted.</p><p class="small" style="margin-bottom:0">Prize list is a sample.</p></div>`;
+}
+
+/* ---------- ME ---------- */
+function viewMe(){
+ const u=S.user||{};
+ const lv=Object.entries(GENRES).map(([k,g])=>{const x=S.genreXP[k]||0,l=level(x),nx=LVL[l+1];return `<div class="lvl"><div class="row"><b>${g[0]}</b><span class="small">${g[1][l]}${nx?' · '+(nx-x)+' XP to '+g[1][l+1]:' · max level'}</span></div><div class="bar"><i style="width:${nx?(x-LVL[l])/(nx-LVL[l])*100:100}%"></i></div></div>`}).join('');
+ $('#view').innerHTML=`<section class="hero"><div class="small" style="color:#17131f">${esc(u.school||'')} · Class ${esc(u.cls||'')}</div><h1>${esc(u.nick||'Reader')}</h1><p style="margin:6px 0 0;font-weight:700">Reader type: ${identity()}</p></section>
+ <div class="row" style="margin:12px 0">${[['Streak',S.streak.n+' days'],['Freezes',S.streak.freezes],['Words',S.words.length],['XP',S.xp.toLocaleString('en-IN')]].map(x=>`<div class="card grow" style="margin:0;text-align:center"><div class="num" style="font-size:22px">${x[1]}</div><span class="small">${x[0]}</span></div>`).join('')}</div>
+ <div class="row"><button class="btn sun grow" data-act="share">Today’s report card</button><button class="btn pink grow" data-act="wrapped">News Wrapped 2026</button></div>
+ <h2 style="margin-top:24px">Levels</h2>${lv}
+ <h2 style="margin-top:24px">Badges</h2><div class="badges">${BADGES.map(b=>`<div class="badge ${S.badges.includes(b[0])?'':'off'}">${badgeSVG(b[0])}<b>${b[1]}</b><div class="small">${b[2]}</div></div>`).join('')}</div>
+ <h2 style="margin-top:24px">Word collection</h2><div class="card plain words">${S.words.slice().reverse().slice(0,8).map(w=>`<div><b>${esc(w[0])}</b>: ${esc(w[1])}</div>`).join('')}<p class="small">${S.words.length} words. Review 3 old words a day to keep them.</p></div>
+ <h2 style="margin-top:24px">Rewards</h2>
+ <div class="card"><h3>Certificates</h3><p class="small">Earned for streaks and championships. Add them to your school portfolio.</p><button class="btn" data-act="cert">View my certificate</button></div>
+ <div class="card"><h3>Exam ready: current affairs</h3><p class="small">For CUET, Olympiads and school quizzes. Based on stories read and quiz answers.</p><div class="bar"><i style="width:${Math.min(100,Math.round(S.history.quizRight/150*100))}%"></i></div><p class="small">${Math.min(100,Math.round(S.history.quizRight/150*100))}% ready · weekly GK mock every Saturday</p></div>
+ <h2 style="margin-top:24px">Teen reporter</h2><div class="card"><p>Seen something worth reporting at your school or in your town? Send it in. The best stories are published with your name.</p><button class="btn pink" data-act="reporter">Send a story</button>${S.reports.length?`<p class="small">${S.reports.length} sent · status: with the editors</p>`:''}</div>
+ <h2 style="margin-top:24px">Settings &amp; safety</h2>
+ <div class="card plain">
+ ${sw('board','Show me on class leaderboards','Off by default. Nickname only.')}
+ ${sw('quiet','Quiet hours 9 pm – 7 am','No notifications at night.')}
+ ${sw('push','One daily reminder','At most one notification a day.')}
+ ${sw('exam','Exam-season pause','Your streak is frozen while you study.')}
+ <div class="sw"><div><b>Daily time limit</b><div class="small">A gentle break reminder</div></div><select id="cap" style="width:auto;margin:0">${[15,30,45,60].map(m=>`<option ${S.settings.cap===m?'selected':''}>${m}</option>`).join('')}</select></div>
+ </div>
+ <div class="card"><h3>Our promise</h3><p class="small" style="margin:0">No ads aimed at you. No selling or sharing your data. No paid loot boxes. Streaks never punish a day off. A parent or guardian approves accounts for under-18s.</p></div>
+ <div class="row"><button class="btn ghost grow" data-act="parent">Parent view</button><button class="btn ghost grow" data-act="reset">Reset app</button></div>
+ <p class="small">${S.sample?'Earlier history, other readers and leagues are sample data for this prototype. ':''}Progress is saved on this device only.</p>`;
+}
+const sw=(k,t,d)=>`<label class="sw"><div><b>${t}</b><div class="small">${d}</div></div><input type="checkbox" data-set="${k}" ${S.settings[k]?'checked':''}></label>`;
+function badgeSVG(id){const c={first:'#ffb21a',deep:'#2f4ef0',streak7:'#ff6b2c',quiz5:'#e8336f',fake:'#7a5cff',map10:'#2bb673',words25:'#00a3c4',finale:'#ffb21a',reporter:'#e8336f',duel:'#2f4ef0'}[id];
+ return `<svg viewBox="0 0 64 64"><path d="M32 4l7 6 9-1 3 9 8 5-3 9 3 9-8 5-3 9-9-1-7 6-7-6-9 1-3-9-8-5 3-9-3-9 8-5 3-9 9 1z" fill="${c}"/><circle cx="32" cy="32" r="15" fill="#fff" opacity=".9"/><text x="32" y="38" text-anchor="middle" font-family="Unbounded" font-size="15" font-weight="800" fill="${c}">${({first:'1',deep:'↓',streak7:'7',quiz5:'5',fake:'?',map10:'10',words25:'Aa',finale:'★',reporter:'✎',duel:'VS'})[id]}</text></svg>`}
+
+/* ---------- share card ---------- */
+function openShare(){
+ const d=S.day,c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');if(!x.roundRect)x.roundRect=function(a,b,w,h){this.rect(a,b,w,h)};
+ x.fillStyle='#ffb21a';x.fillRect(0,0,1080,1350);x.fillStyle='#17131f';x.fillRect(0,1050,1080,300);
+ x.font='800 64px Unbounded, sans-serif';x.fillText('Daily.Edition',80,140);
+ x.font='500 40px Inter, sans-serif';x.fillText('My report card · '+new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),80,210);
+ const stats=[['Streak',S.streak.n+' days'],['Stories',readCount()+'/'+CORE.length],['Quiz',d.quiz!=null?d.quiz+'/5':'not played'],['XP today','+'+d.xp]];
+ stats.forEach((s,i)=>{const X=80+(i%2)*480,Y=330+Math.floor(i/2)*260;x.fillStyle='#fff3d1';x.beginPath();x.roundRect(X,Y,440,220,36);x.fill();x.fillStyle='#17131f';x.font='500 36px Inter, sans-serif';x.fillText(s[0],X+40,Y+70);x.font='800 66px Unbounded, sans-serif';x.fillText(s[1],X+40,Y+170)});
+ x.font='700 38px Inter, sans-serif';x.fillText('Real or Fake: '+(d.rof?d.rof.map(v=>v?'✔':'✘').join(' '):'not played'),80,920);
+ x.fillText('Reader type: '+identity(),80,985);
+ x.fillStyle='#ffb21a';x.font='800 52px Unbounded, sans-serif';x.fillText('Can you beat me?',80,1180);x.fillStyle='#fff';x.font='500 34px Inter, sans-serif';x.fillText('Today’s news, made for teens',80,1250);
+ const txt=`My Daily Edition report card, ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short'})}\n🔥 ${S.streak.n}-day streak\n📰 ${readCount()}/${CORE.length} stories · 🧠 quiz ${d.quiz!=null?d.quiz+'/5':'–'}\nReal or Fake: ${d.rof?d.rof.map(v=>v?'✅':'❌').join(''):'–'}\n+${d.xp} XP today. Can you beat me?`;
+ const enc=encodeURIComponent(txt);
+ openSheet(`<h2>Today’s report card</h2><p class="small">Only your daily totals are shared. Never your name, school or answers.</p><img class="share" alt="Report card image" src="${c.toDataURL('image/png')}">
+ <div class="row" style="margin-top:14px"><button class="btn sun" data-copy>Copy text</button><a class="btn pink" href="https://wa.me/?text=${enc}" target="_blank" rel="noopener">WhatsApp</a><a class="btn" href="https://twitter.com/intent/tweet?text=${enc}" target="_blank" rel="noopener">X</a></div>
+ <p class="small">For Instagram Stories, screenshot the card above and post it.</p><pre id="sharetxt" style="white-space:pre-wrap;background:var(--soft);padding:12px;border-radius:12px">${esc(txt)}</pre>`);
+ const b=$('[data-copy]');b.onclick=()=>{navigator.clipboard?.writeText(txt).then(()=>toast('Copied'),()=>toast('Select the text below to copy'))};
+}
+
+/* ---------- wrapped ---------- */
+function openWrapped(){
+ const top=Object.entries(S.genreXP).sort((a,b)=>b[1]-a[1])[0];
+ const slides=[['#ffb21a','Your 2026 in news',`<div class="num">${S.history.read+readCount()}</div><p>stories read this year</p>`],
+ ['#ff9cbf','Your top genre',`<h1>${top?GENRES[top[0]][0]:'Still exploring'}</h1><p>You’re ${identity()}.</p>`],
+ ['#a9b8ff','Words you collected',`<div class="num">${S.words.length}</div><p>new words, from ${esc((S.words[0]||['–'])[0])} to ${esc((S.words[S.words.length-1]||['–'])[0])}</p>`],
+ ['#9ee6c4','Places you visited',`<div class="num">${S.places.length}</div><p>places lit up on your news map</p>`],
+ ['#ffb21a','Your best streak',`<div class="num">${S.sample?Math.max(S.streak.n,12):S.streak.n}</div><p>days in a row. See you in 2027.</p>`]];
+ openSheet(`<h2>News Wrapped 2026</h2><p class="small">Swipe or use the arrows.${S.sample?' Includes sample history.':''}</p><div class="snap" id="wsnap">${slides.map(s=>`<div style="background:${s[0]}"><div class="small" style="color:#17131f">${s[1]}</div>${s[2]}</div>`).join('')}</div>
+ <div class="row"><button class="btn ghost" data-ws="-1">Previous</button><button class="btn ghost" data-ws="1">Next</button></div>`);
+ $('#panel').querySelectorAll('[data-ws]').forEach(b=>b.onclick=()=>{const s=$('#wsnap');s.scrollBy({left:s.clientWidth*+b.dataset.ws,behavior:'smooth'})});
+}
+
+/* ---------- other sheets ---------- */
+function openReporter(){
+ openSheet(`<h2>Teen reporter</h2><p class="small">Tell us what happened. An editor checks every story before it is published.</p>
+ <form id="rform"><label for="rh">Headline</label><input type="text" id="rh" required maxlength="90">
+ <label for="rw">What happened?</label><textarea id="rw" rows="4" required></textarea>
+ <label for="rp">Where?</label><input type="text" id="rp" placeholder="Town or city" required>
+ <label for="rs">How do you know?</label><input type="text" id="rs" placeholder="I was there / a school notice / a newspaper">
+ <label class="chk"><input type="checkbox" required> I haven’t used the full names or photos of other students.</label>
+ <label class="chk"><input type="checkbox" required> This is true to the best of my knowledge.</label>
+ <button class="btn pink" type="submit">Send to editors</button></form>`);
+ $('#rform').onsubmit=e=>{e.preventDefault();S.reports.push({h:$('#rh').value,at:TODAY});award('reporter');addXP(25,null,'Story sent');openSheet(`<h1>Thanks, reporter!</h1><p>Your story is saved and waiting for an editor. In this prototype it stays on your device.</p><button class="btn" data-closesheet>Done</button>`);renderCur()};
+}
+function openParent(){
+ openSheet(`<h2>Parent view</h2><p class="small">A weekly email to the parent or guardian who approved the account.</p>
+ <div class="card"><h3>This week, ${esc((S.user||{}).nick||'your child')}…</h3><p>Read <b>${readCount()+(S.sample?14:0)}</b> stories on ${Math.min(7,S.streak.n)} days, learned <b>${Math.min(12,S.words.length)}</b> new words and spent about <b>${Math.max(1,S.minutes.n)}</b> minutes today.</p><p>Favourite area: ${top3()}.</p></div>
+ <p class="small">Parents see totals only, never poll answers or what was typed.</p>`);
+}
+const top3=()=>Object.entries(S.genreXP).sort((a,b)=>b[1]-a[1]).slice(0,2).map(e=>GENRES[e[0]][0]).join(' and ')||'just getting started';
+function openCert(){openSheet(`<div class="cert"><div class="small">Daily Edition certifies that</div><h1 style="margin:10px 0">${esc((S.user||{}).nick||'Reader')}</h1><p>of ${esc((S.user||{}).school||'')} kept a <b>${S.streak.n}-day</b> news-reading streak and reached <b>${S.xp.toLocaleString('en-IN')} XP</b>.</p><div class="small">${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}</div></div><p class="small">Sample certificate design.</p>`)}
+function openBell(){
+ openSheet(`<h2>Notifications</h2><p class="small">One a day at most. None during quiet hours.</p>
+ <div class="card"><b>New chapter in a story you follow</b><p style="margin:4px 0">“Flowers into leather” has an update. And your prediction on Phool is still open: tap to check.</p><span class="small">Sample of tomorrow’s reminder</span></div>
+ <div class="card plain"><b>Today, 7:00 am</b><p style="margin:4px 0">Your edition is ready: flowers that become leather, and a banyan tree that tells a story.</p></div>`);
+}
+function onboarding(){
+ openSheet(`<h1>Welcome to Daily Edition</h1><p>Five-minute news for teens, every morning.</p>
+ <form id="ob"><label for="nick">Nickname (shown on leagues, never your real name)</label><input type="text" id="nick" required maxlength="20" value="aanya.reads">
+ <label for="school">Your school’s name</label><input type="text" id="school" required value="Sample School, Ahmedabad">
+ <div class="row"><div class="grow"><label for="cls">Class</label><select id="cls">${['8','9','10','11','12','College'].map(c=>`<option ${c==='10'?'selected':''}>${c}</option>`).join('')}</select></div>
+ <div class="grow"><label for="st">State</label><select id="st">${STATES.map(s=>`<option ${s==='Gujarat'?'selected':''}>${s}</option>`).join('')}</select></div></div>
+ <label class="chk"><input type="checkbox" id="u18" checked> I am under 18</label>
+ <div id="pbox"><label for="pe">Parent or guardian’s email</label><input type="email" id="pe" placeholder="parent@example.com"><p class="small" style="margin-top:-6px">They get a link to approve your account. You can read straight away; leagues and sharing open after approval.</p></div>
+ <label class="chk"><input type="checkbox" id="samp" checked> Fill my profile with sample progress (to explore the prototype)</label>
+ <button class="btn sun" type="submit">Start reading</button></form>`,true);
+ $('#u18').onchange=e=>{$('#pbox').hidden=!e.target.checked};
+ $('#ob').onsubmit=e=>{e.preventDefault();S.user={nick:$('#nick').value.trim(),school:$('#school').value.trim(),cls:$('#cls').value,state:$('#st').value,minor:$('#u18').checked,parent:$('#u18').checked?'pending':'n/a'};
+  if($('#samp').checked)seedSample();ensureDay();save();locked=false;closeSheet();renderTop();route();toast('Welcome, '+S.user.nick)};
+}
+
+/* ---------- sheet ---------- */
+let locked=false;
+function openSheet(html,lock){locked=!!lock;$('#panel').innerHTML=(lock?'':'<button class="close" data-closesheet aria-label="Close">×</button>')+html;$('#sheet').classList.add('open');$('#panel').scrollTop=0}
+function closeSheet(){if(locked)return;$('#sheet').classList.remove('open');renderCur()}
+const VIEWS={today:viewToday,play:viewPlay,map:viewMap,league:viewLeague,me:viewMe};
+function renderCur(){const h=(location.hash||'#today').slice(1);(VIEWS[h]||viewToday)();renderTop()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button,a,[data-place]');if(!t)return;const ds=t.dataset;
+ if(ds.tab){location.hash=ds.tab;return}
+ if('closesheet' in ds){locked=false;closeSheet();return}
+ if(ds.open)return openStory(ds.open);
+ if(ds.careok)return openStory(ds.careok,true);
+ if(ds.deep){const r=S.day.read[ds.deep];if(!r.d){r.d=1;S.deepCount++;const s=STORIES.find(x=>x.id===ds.deep);addXP(20,s.genre,'Go deeper')}$('#deep').hidden=false;t.hidden=true;return}
+ if(ds.poll){const id=ds.poll;S.polls[id]=+ds.i;const r=S.day.read[id];if(!r.t){r.t=1;const s=STORIES.find(x=>x.id===id);addXP(15,s.genre,'Think about it')}save();$('#poll').innerHTML=`<h3>Think about it</h3><p>${esc(STORIES.find(x=>x.id===id).extra.q)}</p>`+pollHTML(id,+ds.i);return}
+ if(ds.follow){const f=ds.follow;S.follows=S.follows.includes(f)?S.follows.filter(x=>x!==f):[...S.follows,f];checkBadges();save();toast(S.follows.includes(f)?'Following: updates will appear in Play':'Unfollowed');renderCur();return}
+ if(ds.game)return openGame(ds.game);
+ if('duel' in ds)return openQuiz('duel');
+ if(ds.pred){S.preds[ds.pred]=+ds.i;save();toast('Locked in. Points when the result is in.');renderCur();return}
+ if(ds.place&&!$('#sheet').classList.contains('open')){const m=$('#placeinfo');if(m)m.textContent=PLACE_NAME[ds.place]+(S.places.includes(ds.place)?': you’ve read news from here':': no stories yet');return}
+ const a=ds.act;if(!a)return;
+ if(a==='quiz')openQuiz();
+ if(a==='share')openShare();
+ if(a==='wrapped')openWrapped();
+ if(a==='reporter')openReporter();
+ if(a==='parent')openParent();
+ if(a==='cert')openCert();
+ if(a==='board'){S.settings.board=true;save();renderCur()}
+ if(a==='classroom'){const c='DE-'+Math.random().toString(36).slice(2,6).toUpperCase();$('#code').textContent='Join code: '+c}
+ if(a==='reset'){openSheet(`<h2>Reset the app?</h2><p>This clears your progress on this device.</p><button class="btn pink" data-act="resetyes">Yes, reset</button>`)}
+ if(a==='resetyes'){S=fresh();save();locked=false;$('#sheet').classList.remove('open');onboarding()}
+});
+document.addEventListener('change',e=>{const k=e.target.dataset.set;if(k){S.settings[k]=e.target.checked;save();toast('Saved')}if(e.target.id==='cap'){S.settings.cap=+e.target.value;save();toast('Daily limit: '+S.settings.cap+' min')}});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'&&!locked)closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!locked)closeSheet()});
+$('#bellBtn').onclick=openBell;$('#streakPill').onclick=()=>toast(S.streak.n+'-day streak · '+S.streak.freezes+' freezes left');$('#xpPill').onclick=()=>{location.hash='me'};
+window.addEventListener('hashchange',route);
+
+/* gentle daily time limit */
+const tick=setInterval(()=>{if(document.hidden||!S.user)return;S.minutes.n++;save();if(S.minutes.n===S.settings.cap)openSheet(`<h1>Nice work today</h1><p>You’ve spent ${S.settings.cap} minutes with the news. Time for a break? Your streak is safe.</p><button class="btn" data-closesheet>Keep reading a bit</button>`)},60000);
+
+/* boot */
+ensureDay();renderTop();route();
+if(!S.user)onboarding();
+}
+</script>
+</body>
+</html>

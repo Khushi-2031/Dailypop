@@ -1,0 +1,10 @@
+{
+  "name": "Daily Edition",
+  "short_name": "Daily Edition",
+  "description": "Five-minute news for teens, every morning.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffb21a",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
